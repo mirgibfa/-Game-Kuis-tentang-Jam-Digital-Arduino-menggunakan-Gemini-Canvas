@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arduino Master Quiz - All C Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Poppins:wght@300;400;600;800&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #0f172a;
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+
+        .pixel-font { font-family: 'Press+Start+2P', cursive; }
+        .card { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .xp-bar { transition: width 0.5s ease-in-out; }
+        .hidden-screen { display: none; }
+        
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+        @keyframes floating {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- HALAMAN 1: WELCOME -->
+    <div id="screen-welcome" class="max-w-2xl w-full text-center space-y-8 animate-fade-in">
+        <div class="relative inline-block">
+            <div class="absolute -inset-1 bg-gradient-to-r from-blue-600 to-cyan-400 rounded-lg blur opacity-75"></div>
+            <h1 class="relative text-4xl md:text-6xl font-black text-white px-6 py-4">ARDUINO MASTER</h1>
+        </div>
+        <p class="text-xl text-slate-300 italic">"Kuasai Jam Digital & Remote IR MotoGP!"</p>
+        <div class="card p-8 rounded-2xl space-y-6">
+            <p class="text-slate-400 leading-relaxed text-sm">
+                Selamat datang di tantangan kuis berbasis modul Wokwi. 
+                Selesaikan 10 misi (total 50 soal) untuk mendapatkan pangkat Master.
+                <br><strong class="text-blue-400">Petunjuk: Jawaban benar selalu C!</strong>
+            </p>
+            <button onclick="nextScreen('screen-welcome', 'screen-auth')" class="bg-blue-600 hover:bg-blue-500 text-white px-8 py-4 rounded-xl font-bold text-lg w-full transition-all transform active:scale-95 shadow-lg shadow-blue-900/20">
+                MULAI PETUALANGAN
+            </button>
+        </div>
+    </div>
+
+    <!-- HALAMAN 2: INPUT NAMA -->
+    <div id="screen-auth" class="max-w-md w-full hidden-screen">
+        <div class="card p-8 rounded-2xl space-y-6 text-center border-t-4 border-blue-500">
+            <h2 class="text-2xl font-bold">Siapa namamu, Calon Ahli?</h2>
+            <input type="text" id="player-name" placeholder="Masukkan nama..." class="w-full bg-slate-900 border border-slate-700 p-4 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-white text-center font-bold">
+            <button onclick="startGame()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-8 py-4 rounded-xl font-bold w-full transition-all">
+                KONFIRMASI NAMA
+            </button>
+        </div>
+    </div>
+
+    <!-- HALAMAN 3: GAMEPLAY -->
+    <div id="screen-game" class="max-w-4xl w-full hidden-screen space-y-4">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="card p-3 rounded-xl text-center">
+                <span class="text-[10px] text-slate-400 uppercase">Player</span>
+                <div id="display-name" class="font-bold text-blue-400 truncate">Master</div>
+            </div>
+            <div class="card p-3 rounded-xl text-center">
+                <span class="text-[10px] text-slate-400 uppercase">Misi</span>
+                <div id="display-mission" class="font-bold text-yellow-400">1 / 10</div>
+            </div>
+            <div class="card p-3 rounded-xl text-center">
+                <span class="text-[10px] text-slate-400 uppercase">XP</span>
+                <div id="display-xp" class="font-bold text-green-400">0</div>
+            </div>
+            <div class="card p-3 rounded-xl text-center">
+                <span class="text-[10px] text-slate-400 uppercase">Rank</span>
+                <div id="display-rank" class="font-bold text-purple-400">E</div>
+            </div>
+        </div>
+
+        <div class="card p-6 md:p-10 rounded-3xl relative">
+            <div class="mb-6 h-40 bg-slate-800 rounded-2xl flex items-center justify-center border-2 border-slate-700">
+                 <div id="visual-asset" class="floating">
+                     <!-- SVG akan muncul di sini -->
+                 </div>
+            </div>
+            
+            <div class="space-y-6">
+                <h3 id="question-text" class="text-lg md:text-xl font-semibold text-center leading-snug">Memuat...</h3>
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+        </div>
+        
+        <div id="feedback" class="text-center h-8 font-bold"></div>
+    </div>
+
+    <!-- HALAMAN 4: FINISH -->
+    <div id="screen-finish" class="max-w-2xl w-full hidden-screen text-center space-y-8">
+        <div class="card p-10 rounded-3xl space-y-6 border-4 border-yellow-500">
+            <h1 class="text-4xl pixel-font text-yellow-500">MISI SELESAI!</h1>
+            <p class="text-xl">Hebat, <span id="final-name" class="font-bold text-blue-400"></span>!</p>
+            <div class="flex justify-center space-x-4">
+                <div class="p-6 bg-slate-800 rounded-2xl w-32">
+                    <p class="text-xs text-slate-400">TOTAL XP</p>
+                    <p id="final-xp" class="text-2xl font-black text-green-400">0</p>
+                </div>
+                <div id="final-rank-box" class="p-6 bg-slate-800 rounded-2xl w-32 border-2 border-blue-500">
+                    <p class="text-xs text-slate-400">FINAL RANK</p>
+                    <p id="final-rank" class="text-4xl font-black text-blue-400">S</p>
+                </div>
+            </div>
+            <button onclick="location.reload()" class="bg-white text-slate-900 px-8 py-4 rounded-xl font-bold w-full hover:bg-slate-200">
+                MAIN LAGI
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Data Misi & Pertanyaan (Campuran Jam Digital & MotoGP)
+        // Jawaban Benar selalu C (Indeks 2)
+        const missions = [
+            {
+                name: "Dasar Arduino",
+                questions: [
+                    { q: "Apa komponen utama yang disebut sebagai 'Otak Utama'?", a: ["LCD", "Buzzer", "Arduino Uno", "Baterai"], c: 2, icon: "cpu" },
+                    { q: "Simulator apa yang digunakan dalam tugas ini?", a: ["Tinkercad", "Proteus", "WOKWI", "Fritzing"], c: 2, icon: "web" },
+                    { q: "Apa fungsi utama Arduino?", a: ["Hanya penghias", "Menyimpan baterai", "Mengontrol komponen", "Mengeluarkan asap"], c: 2, icon: "cpu" },
+                    { q: "Kabel apa yang digunakan menghubungkan komponen?", a: ["Kabel Power", "Kabel Telepon", "Kabel Jumper", "Tali sepatu"], c: 2, icon: "cable" },
+                    { q: "Apa yang harus diklik untuk menjalankan program di Wokwi?", a: ["Save", "Delete", "Start Simulation", "Upload Photo"], c: 2, icon: "play" }
+                ]
+            },
+            {
+                name: "Misteri RTC",
+                questions: [
+                    { q: "Apa kepanjangan dari modul RTC?", a: ["Ready Time Code", "Remote Tool Center", "Real Time Clock", "Radio Total Control"], c: 2, icon: "clock" },
+                    { q: "RTC tetap jalan meski Arduino mati karena ada...", a: ["Tenaga matahari", "Memori internal", "Baterai koin", "Magnet"], c: 2, icon: "battery" },
+                    { q: "Chip RTC yang digunakan di modul ini adalah...", a: ["DS1307", "ATmega328", "DS3231", "ESP32"], c: 2, icon: "cpu" },
+                    { q: "SDA pada RTC dihubungkan ke Pin Arduino...", a: ["Pin 13", "GND", "A4", "5V"], c: 2, icon: "pin" },
+                    { q: "SCL pada RTC dihubungkan ke Pin Arduino...", a: ["A4", "3.3V", "A5", "GND"], c: 2, icon: "pin" }
+                ]
+            },
+            {
+                name: "Display LCD 20x4",
+                questions: [
+                    { q: "Berapa baris yang dimiliki LCD 20x4?", a: ["2 Baris", "20 Baris", "4 Baris", "1 Baris"], c: 2, icon: "monitor" },
+                    { q: "Berapa kolom yang dimiliki LCD 20x4?", a: ["4 Kolom", "10 Kolom", "20 Kolom", "16 Kolom"], c: 2, icon: "monitor" },
+                    { q: "Fungsi lcd.begin(20, 4) adalah untuk...", a: ["Matikan layar", "Hapus tulisan", "Memulai LCD", "Ganti warna"], c: 2, icon: "code" },
+                    { q: "Pin RS LCD dihubungkan ke Pin Arduino nomor...", a: ["Pin 10", "Pin 5", "Pin 7", "Pin 2"], c: 2, icon: "pin" },
+                    { q: "Fungsi lcd.setCursor(0, 3) mengarah ke baris ke...", a: ["Baris 1", "Baris 2", "Baris 4", "Baris 3"], c: 2, icon: "code" }
+                ]
+            },
+            {
+                name: "Sinyal Remote IR",
+                questions: [
+                    { q: "Apa itu Infrared?", a: ["Cahaya biru", "Suara ultrasonik", "Sinar inframerah", "Gelombang Radio"], c: 2, icon: "wifi" },
+                    { q: "Sensor apa yang menerima sinyal dari remote?", a: ["LDR", "Ultrasonic", "IR Receiver", "PIR"], c: 2, icon: "sensor" },
+                    { q: "Apa contoh penggunaan remote infrared?", a: ["Kompor gas", "Mesin cuci", "Remote TV", "Keyboard kabel"], c: 2, icon: "remote" },
+                    { q: "Library untuk remote IR di Arduino adalah...", a: ["Remote.h", "Infra.h", "IRremote.h", "Sensor.h"], c: 2, icon: "code" },
+                    { q: "Remote IR mengirim perintah dalam bentuk...", a: ["Gambar", "Suara", "Data Sinyal", "Angin"], c: 2, icon: "wifi" }
+                ]
+            },
+            {
+                name: "Dunia MotoGP",
+                questions: [
+                    { q: "Siapa pembalap dari tim Ducati Lenovo?", a: ["Marc Marquez", "Fabio Quartararo", "Francesco Bagnaia", "Brad Binder"], c: 2, icon: "race" },
+                    { q: "Pembalap dari tim Repsol Honda adalah...", a: ["Bagnaia", "Binder", "Marc Marquez", "Quartararo"], c: 2, icon: "race" },
+                    { q: "Fabio Quartararo berasal dari tim...", a: ["Ducati", "Aprilia", "Monster Energy Yamaha", "KTM"], c: 2, icon: "race" },
+                    { q: "Berapa data pembalap yang ada di tabel MotoGP?", a: ["2 data", "10 data", "5 data", "3 data"], c: 2, icon: "list" },
+                    { q: "Tim Aprilia Racing diwakili oleh...", a: ["Brad Binder", "Marc Marquez", "Aleix Espargaro", "Bagnaia"], c: 2, icon: "race" }
+                ]
+            },
+            {
+                name: "Fungsi Tombol",
+                questions: [
+                    { q: "Tombol 1 pada remote membuat LED 1...", a: ["Mati", "Nyala 5 detik", "Kedip 4 kali", "Putus"], c: 2, icon: "led" },
+                    { q: "Tombol 2 pada remote membuat LED 2...", a: ["Mati", "Kedip pelan", "Nyala 1 detik", "Berubah warna"], c: 2, icon: "led" },
+                    { q: "Tombol 'Next' digunakan untuk...", a: ["Hapus data", "Matikan LED", "Pindah data ke depan", "Reset jam"], c: 2, icon: "remote" },
+                    { q: "Tombol 'Previous' digunakan untuk...", a: ["Maju", "Simpan", "Mundur", "Edit"], c: 2, icon: "remote" },
+                    { q: "Jika tombol ditekan, sensor IR mengirim...", a: ["Baterai", "Listrik AC", "Hex Code", "Foto"], c: 2, icon: "code" }
+                ]
+            },
+            {
+                name: "Logika Pemrograman",
+                questions: [
+                    { q: "Bagian void loop() berjalan secara...", a: ["Sekali saja", "Dua kali", "Berulang terus", "Berhenti"], c: 2, icon: "loop" },
+                    { q: "Fungsi rtc.now() mengambil data...", a: ["Suhu", "Jarak", "Waktu sekarang", "Kelembaban"], c: 2, icon: "clock" },
+                    { q: "printAngka(5) akan menghasilkan tampilan...", a: ["5", "50", "05", "5.0"], c: 2, icon: "code" },
+                    { q: "Delay(250) artinya program menunggu selama...", a: ["1 detik", "2.5 detik", "0.25 detik", "10 detik"], c: 2, icon: "code" },
+                    { q: "Array 'nameDay' digunakan untuk menyimpan...", a: ["Angka", "Alamat", "Nama Hari", "Waktu"], c: 2, icon: "list" }
+                ]
+            },
+            {
+                name: "Output Suara & Visual",
+                questions: [
+                    { q: "Pin 8 pada jam digital terhubung ke...", a: ["LCD", "LED", "Buzzer", "RTC"], c: 2, icon: "sound" },
+                    { q: "tone(8, 1000, 50) menghasilkan suara pada...", a: ["LCD", "Monitor", "Buzzer", "Kabel"], c: 2, icon: "sound" },
+                    { q: "Tulisan sekolah ditampilkan pada baris LCD...", a: ["Ke-1", "Ke-2", "Ke-4 (indeks 3)", "Ke-10"], c: 2, icon: "monitor" },
+                    { q: "Apa nama sekolah yang ada di kode program?", a: ["SMP Negeri", "SMA BQ", "SMP BQ Islamic BS Bogor", "SD BQ"], c: 2, icon: "school" },
+                    { q: "Warna layar LCD di simulator Wokwi umumnya...", a: ["Merah", "Hitam", "Biru/Hijau", "Kuning"], c: 2, icon: "monitor" }
+                ]
+            },
+            {
+                name: "Kabel & Pinout",
+                questions: [
+                    { q: "VCC pada komponen dihubungkan ke tegangan...", a: ["GND", "A0", "5V", "Pin 13"], c: 2, icon: "battery" },
+                    { q: "GND singkatan dari Ground yang artinya...", a: ["Api", "Data", "Negatif / 0V", "Sinyal"], c: 2, icon: "cable" },
+                    { q: "LCD I2C hanya butuh berapa kabel data?", a: ["10 kabel", "8 kabel", "2 kabel (SDA/SCL)", "1 kabel"], c: 2, icon: "cable" },
+                    { q: "Pin D4-D7 LCD digunakan untuk transfer...", a: ["Daya", "Suara", "Data", "Waktu"], c: 2, icon: "pin" },
+                    { q: "Pin LED 1 dihubungkan ke Arduino pin...", a: ["A0", "5V", "Pin 10", "GND"], c: 2, icon: "led" }
+                ]
+            },
+            {
+                name: "Ujian Akhir",
+                questions: [
+                    { q: "Link apa yang dikumpulkan ke guru?", a: ["Link YouTube", "Link Facebook", "Link Projek WOKWI", "Link Google"], c: 2, icon: "web" },
+                    { q: "Selain link, apa lagi yang harus dikumpulkan?", a: ["Buku tulis", "Foto makanan", "Screenshot simulasi", "Kabel asli"], c: 2, icon: "play" },
+                    { q: "Apa manfaat belajar simulasi Wokwi?", a: ["Bikin pusing", "Ngabisin kuota", "Belajar tanpa alat asli", "Cuma main game"], c: 2, icon: "school" },
+                    { q: "Arduino Uno memiliki mikrokontroler tipe...", a: ["Intel", "Ryzen", "ATmega328P", "Snapdragon"], c: 2, icon: "cpu" },
+                    { q: "Apakah kamu sudah siap jadi Arduino Master?", a: ["Belum", "Mungkin", "Sangat Siap (Pilih C!)", "Tidur"], c: 2, icon: "cpu" }
+                ]
+            }
+        ];
+
+        let state = {
+            name: "Master",
+            mission: 0,
+            question: 0,
+            xp: 0,
+            rank: "E"
+        };
+
+        const icons = {
+            cpu: `<svg class="w-20 h-20 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path></svg>`,
+            web: `<svg class="w-20 h-20 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path></svg>`,
+            clock: `<svg class="w-20 h-20 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`,
+            monitor: `<svg class="w-20 h-20 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>`,
+            race: `<svg class="w-20 h-20 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>`,
+            code: `<svg class="w-20 h-20 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>`,
+            remote: `<svg class="w-20 h-20 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>`,
+            led: `<svg class="w-20 h-20 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>`,
+            school: `<svg class="w-20 h-20 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>`,
+            sound: `<svg class="w-20 h-20 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>`,
+            cable: `<svg class="w-20 h-20 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>`,
+            pin: `<svg class="w-20 h-20 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"></path></svg>`,
+            loop: `<svg class="w-20 h-20 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>`,
+            battery: `<svg class="w-20 h-20 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 11V7a5 5 0 00-10 0v4m0 4v4a5 5 0 0010 0v-4m-10 0h10"></path></svg>`,
+            play: `<svg class="w-20 h-20 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`,
+            list: `<svg class="w-20 h-20 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>`,
+            wifi: `<svg class="w-20 h-20 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071a9.5 9.5 0 0114.142 0M2.929 6.515a13.5 13.5 0 0118.142 0"></path></svg>`,
+            sensor: `<svg class="w-20 h-20 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>`
+        };
+
+        function nextScreen(hide, show) {
+            document.getElementById(hide).classList.add('hidden-screen');
+            document.getElementById(show).classList.remove('hidden-screen');
+        }
+
+        function startGame() {
+            const input = document.getElementById('player-name').value;
+            if (input.trim() !== "") state.name = input;
+            
+            document.getElementById('display-name').innerText = state.name;
+            nextScreen('screen-auth', 'screen-game');
+            updateUI();
+            loadQuestion();
+        }
+
+        function updateUI() {
+            document.getElementById('display-mission').innerText = `${state.mission + 1} / ${missions.length}`;
+            document.getElementById('display-xp').innerText = state.xp;
+            
+            if (state.xp >= 4500) state.rank = "S";
+            else if (state.xp >= 3500) state.rank = "A";
+            else if (state.xp >= 2000) state.rank = "B";
+            else if (state.xp >= 1000) state.rank = "C";
+            else state.rank = "D";
+            
+            document.getElementById('display-rank').innerText = state.rank;
+        }
+
+        function loadQuestion() {
+            const mData = missions[state.mission];
+            const qData = mData.questions[state.question];
+            
+            document.getElementById('question-text').innerText = qData.q;
+            document.getElementById('visual-asset').innerHTML = icons[qData.icon] || icons.cpu;
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = "";
+            
+            qData.a.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "p-4 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl text-left font-medium transition-all transform active:scale-95";
+                btn.innerHTML = `<span class="text-blue-400 mr-2">${String.fromCharCode(65 + index)}.</span> ${opt}`;
+                btn.onclick = () => checkAnswer(index);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(idx) {
+            const mData = missions[state.mission];
+            const qData = mData.questions[state.question];
+            const feedback = document.getElementById('feedback');
+            
+            const btns = document.querySelectorAll('#options-container button');
+            btns.forEach(b => b.disabled = true);
+
+            if (idx === qData.c) {
+                state.xp += 100;
+                feedback.innerText = "BENAR! +100 XP";
+                feedback.className = "text-center h-8 font-bold text-green-400 animate-bounce";
+                btns[idx].classList.add('bg-green-900', 'border-green-500');
+            } else {
+                feedback.innerText = "SALAH! Jawaban Benar adalah C";
+                feedback.className = "text-center h-8 font-bold text-red-400";
+                btns[idx].classList.add('bg-red-900', 'border-red-500');
+                btns[2].classList.add('bg-green-900', 'border-green-500');
+            }
+
+            setTimeout(() => {
+                state.question++;
+                if (state.question >= 5) {
+                    state.question = 0;
+                    state.mission++;
+                }
+
+                if (state.mission >= missions.length) {
+                    showFinish();
+                } else {
+                    feedback.innerText = "";
+                    updateUI();
+                    loadQuestion();
+                }
+            }, 1200);
+        }
+
+        function showFinish() {
+            nextScreen('screen-game', 'screen-finish');
+            document.getElementById('final-name').innerText = state.name;
+            document.getElementById('final-xp').innerText = state.xp;
+            document.getElementById('final-rank').innerText = state.rank;
+            
+            const box = document.getElementById('final-rank-box');
+            if (state.rank === "S") box.classList.add('border-yellow-500', 'shadow-[0_0_20px_rgba(234,179,8,0.5)]');
+        }
+    </script>
+</body>
+</html>
